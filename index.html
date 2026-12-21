@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>かえる？かえない？ プリントづくり</title>
+<meta name="claude:search" content="お金の学習アプリ「かえる？かえない？」の問題をA4プリントにする作成ツール。設定を選んで問題を作り、ねだんやさいふの金額を個別に直して、1枚6問の白黒プリントと答えのページを書き出す。左に設定と問題の編集、右にA4のプレビューがある。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style id="sheet-css">
+.sheet{width:210mm;height:297mm;padding:5mm 5mm 6mm 15mm;box-sizing:border-box;background:#fff;color:#000;font-family:'BIZ UDPGothic','BIZ UDGothic',sans-serif;font-size:12pt;line-height:1.3;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet *{box-sizing:border-box}
+.sheet ruby rt{font-size:0.5em}
+.sh-head{display:flex;align-items:flex-end;justify-content:space-between;gap:4mm;padding-bottom:1.5mm;border-bottom:0.4mm solid #000;margin-bottom:2mm}
+.sh-title{font-size:16pt;font-weight:bold;display:flex;align-items:center;gap:3mm}
+.badge{font-size:11pt;border:0.4mm solid #000;border-radius:2mm;padding:0.5mm 2.5mm}
+.sh-name{display:flex;align-items:flex-end;gap:2mm;font-size:12pt}
+.sh-name .line{display:inline-block;width:62mm;height:8mm;border-bottom:0.35mm solid #000}
+.key .sh-name{visibility:hidden}
+.sh-inst{font-size:12pt;margin-bottom:2mm}
+.sh-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:3mm}
+.q{border:0.35mm solid #000;border-radius:3mm;padding:2.5mm;display:flex;flex-direction:column;gap:1.5mm;overflow:hidden;min-height:0;min-width:0}
+.q-head{display:flex;align-items:center;gap:2mm;font-weight:bold;font-size:12pt}
+.q-num{flex-shrink:0;width:7mm;height:7mm;border-radius:50%;border:0.35mm solid #000;display:flex;align-items:center;justify-content:center;font-size:11pt}
+.bx{position:relative;border:0.25mm solid #555;border-radius:2mm;padding:1.5mm;display:flex;flex-direction:column;align-items:center;gap:1mm;min-width:0}
+.bx.prod{flex-direction:row;justify-content:center;gap:3mm}
+.lbl{font-size:9pt;color:#333}
+.pcol{display:flex;flex-direction:column;align-items:flex-start}
+.prodopt .pcol{align-items:center}
+.emo{font-size:min(calc(var(--c) * 1.5), 16mm);line-height:1.1;filter:grayscale(1)}
+.prodopt .emo{font-size:min(calc(var(--c) * 1.2), 12mm)}
+.prodopt{gap:0.5mm}
+.pname{font-size:10pt}
+.price{font-size:14pt;font-weight:bold}
+.coins{display:flex;flex-wrap:wrap;gap:0.8mm;justify-content:center;align-items:center}
+.coin{width:var(--c);height:var(--c);display:block}
+.note{width:calc(var(--c) * 1.7);height:calc(var(--c) * 0.95);display:block}
+.empty{font-size:10pt}
+.total{font-size:12pt;font-weight:bold}
+.row2{display:flex;gap:2mm}
+.row2>.bx{flex:1;padding-top:2mm}
+.opt{position:absolute;top:1mm;left:1mm;width:5.5mm;height:5.5mm;border:0.3mm solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10pt;font-weight:bold;background:#fff;line-height:1}
+.cant{flex-direction:row;justify-content:center;padding:1.2mm 1.5mm 1.2mm 8mm;font-size:12pt;font-weight:bold}
+.cant .opt{top:50%;transform:translateY(-50%)}
+.maru-box{outline:0.8mm solid #000;outline-offset:0.4mm}
+.ans{margin-top:auto;display:flex;justify-content:flex-end;align-items:center;gap:1mm;font-size:12pt;font-weight:bold}
+.fv{display:inline-block;min-width:26mm;text-align:center}
+.choice{justify-content:center;gap:2mm;font-size:14pt}
+.choice .c{padding:0.5mm 3mm;border:0.6mm solid transparent;border-radius:50%}
+.choice .c.maru{border-color:#000}
+</style>
+<style>
+:root{--bg:#fdf6e3;--surface:#fff8e7;--border:#e8d5a3;--text:#3d2c00;--sub:#7a5f28;--accent:#e8913a;--wrong:#c0463a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'BIZ UDPGothic','BIZ UDGothic',sans-serif;background:var(--bg);color:var(--text);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+input,select{-webkit-user-select:text;user-select:text;font-family:inherit;color:var(--text)}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.app{display:flex;height:100%}
+.panel{width:450px;flex-shrink:0;display:flex;flex-direction:column;border-right:2px solid var(--border);min-height:0}
+.panel-title{padding:10px 14px;font-size:17px;font-weight:bold;background:var(--surface);border-bottom:2px solid var(--border)}
+.panel-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:10px}
+.panel-foot{padding:10px 12px;border-top:2px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;background:var(--surface)}
+.panel-foot .btn{flex:1}
+.foot-note{width:100%;font-size:12px;color:var(--sub)}
+.preview{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px;background:#ece5d2}
+.sheet-wrap{position:relative;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#fff;overflow:hidden}
+.sheet-wrap .sheet{position:absolute;top:0;left:0;transform-origin:0 0}
+.sheet-wrap .q{cursor:pointer}
+.card{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:10px 12px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--sub)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.row:last-child{border-bottom:none}
+.lbl-t{font-size:14px;font-weight:bold}
+.hint{font-size:12px;color:var(--sub)}
+.seg{display:flex;border:2px solid var(--border);border-radius:20px;overflow:hidden;width:100%}
+.seg button{flex:1;min-height:38px;border:none;background:#fff;color:var(--sub);font-size:13px;font-weight:bold;padding:4px 6px}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button.on{background:var(--accent);color:#fff}
+.num{display:flex;align-items:center;gap:4px}
+.num button{width:38px;height:38px;border-radius:50%;border:2px solid var(--border);background:#fff;font-size:15px;color:var(--text);padding:0}
+.num button:active{background:#fff0cc}
+.num input{width:72px;height:38px;text-align:center;font-size:16px;font-weight:bold;border:2px solid var(--border);border-radius:8px;background:#fff}
+.unit{font-size:13px;color:var(--sub);min-width:14px}
+.sw{width:64px;height:38px;border-radius:19px;border:none;background:#ccc;position:relative;padding:0;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
+.sw.on{background:var(--accent)}
+.sw.on::after{left:30px}
+.kz{display:flex;gap:6px;flex-wrap:wrap}
+.kz button{min-width:58px;min-height:38px;border-radius:18px;border:2px solid var(--border);background:#fff;font-size:13px;font-weight:bold;color:var(--sub)}
+.kz button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.txt{height:38px;font-size:16px;border:2px solid var(--border);border-radius:8px;padding:0 8px;background:#fff;flex:1;min-width:120px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:bold}
+.btn.sub{background:#d8c8a0;color:var(--sub)}
+.btn-s{min-height:36px;min-width:36px;padding:0 12px;border-radius:18px;border:2px solid var(--border);background:#fff;color:var(--sub);font-size:13px;font-weight:bold}
+.ed-list{display:flex;flex-direction:column;gap:8px}
+.ed{background:#fff;border:2px solid var(--border);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;transition:box-shadow .3s,border-color .3s}
+.ed.flash{border-color:var(--accent);box-shadow:0 0 0 4px rgba(232,145,58,.35)}
+.ed-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ed-no{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ed-kind{font-size:13px;font-weight:bold}
+.ed-ans{font-size:13px;color:var(--sub);flex:1}
+.warn{color:var(--wrong);font-weight:bold}
+.ed-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ed-row .k{font-size:13px;font-weight:bold;color:var(--sub);min-width:64px}
+.ed select{height:38px;font-size:16px;border:2px solid var(--border);border-radius:8px;background:#fff;max-width:170px}
+#toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-12px);background:rgba(255,200,100,.97);color:var(--text);font-size:18px;font-weight:bold;padding:12px 26px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:899px), (orientation:landscape) and (max-height:500px){
+  .app{flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:110px}
+  .panel{width:100%;border-right:none;border-bottom:2px solid var(--border)}
+  .panel-scroll{overflow:visible;flex:none}
+  .preview{overflow:visible;flex:none}
+  .panel-foot{position:fixed;left:0;right:0;bottom:0;z-index:10}
+}
+@media (orientation:portrait) and (max-width:500px){
+  .panel-scroll{padding:8px}
+  .preview{padding:8px}
+  .ed-row .k{min-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app scroll" id="app">
+  <div class="panel">
+    <div class="panel-title">かえる？かえない？ プリントづくり</div>
+    <div class="panel-scroll scroll">
+
+      <div class="card">
+        <h3>あそびかた</h3>
+        <div class="seg" id="seg-gt">
+          <button data-v="judge">買える/買えない</button>
+          <button data-v="compare">どっちが買えるか</button>
+        </div>
+        <div id="cs-wrap" style="margin-top:10px">
+          <div class="lbl-t" style="margin-bottom:6px">くらべるもの</div>
+          <div class="seg" id="seg-cs">
+            <button data-v="wallet">さいふを選ぶ</button>
+            <button data-v="product">商品を選ぶ</button>
+            <button data-v="random">ランダム</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>もんだいすう</h3>
+        <div class="row">
+          <div><div class="lbl-t">まいすう</div><div class="hint">1まい 6もん（いま <span id="qtotal">6</span>もん）</div></div>
+          <div class="num"><button data-d="-1">▽</button><input class="n" data-set="pages" inputmode="numeric"><button data-d="1">△</button><span class="unit">まい</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>きんがくの はんい（商品のねだん）</h3>
+        <div class="row"><div class="lbl-t">下限</div>
+          <div class="num"><button data-d="-1">▽</button><input class="n" data-set="minAmount" inputmode="numeric"><button data-d="1">△</button><span class="unit">円</span></div></div>
+        <div class="row"><div class="lbl-t">上限</div>
+          <div class="num"><button data-d="-1">▽</button><input class="n" data-set="maxAmount" inputmode="numeric"><button data-d="1">△</button><span class="unit">円</span></div></div>
+        <div class="row"><div class="lbl-t">きざみ</div><div class="kz" id="kz"></div></div>
+      </div>
+
+      <div class="card">
+        <h3>むずかしさ（ねだんと さいふの ちがい）</h3>
+        <div class="row"><div class="lbl-t">さいしょう</div>
+          <div class="num"><button data-d="-1">▽</button><input class="n" data-set="marginMin" inputmode="numeric"><button data-d="1">△</button><span class="unit">円</span></div></div>
+        <div class="row"><div class="lbl-t">さいだい</div>
+          <div class="num"><button data-d="-1">▽</button><input class="n" data-set="marginMax" inputmode="numeric"><button data-d="1">△</button><span class="unit">円</span></div></div>
+      </div>
+
+      <button class="btn" id="btn-gen">この せっていで もんだいを つくる</button>
+      <div class="hint" style="text-align:center;margin-top:-4px">あそびかた・まいすう・きんがくは、このボタンを おすと はんえいされるよ</div>
+
+      <div class="card">
+        <h3>ひょうじ（すぐに はんえい）</h3>
+        <div class="row"><div class="lbl-t">こたえかた</div>
+          <div class="seg" id="seg-as" style="width:auto;flex:1;max-width:260px">
+            <button data-v="write">（　）に かく</button>
+            <button data-v="maru">○を つける</button>
+          </div></div>
+        <div class="row"><div class="lbl-t">さいふの ごうけいを 表示</div><button class="sw" id="sw-total"></button></div>
+        <div class="row"><div class="lbl-t">こたえの ページも つける</div><button class="sw" id="sw-key"></button></div>
+        <div class="row"><div class="lbl-t">タイトル</div><input class="txt" id="in-title"></div>
+        <div class="row"><div class="lbl-t">せつめい</div><input class="txt" id="in-inst"></div>
+      </div>
+
+      <div class="card">
+        <h3>もんだいを なおす（プレビューの もんだいを タップすると ここに とぶよ）</h3>
+        <div class="ed-list" id="ed-list"></div>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <button class="btn" id="btn-dl">ダウンロード</button>
+      <button class="btn sub" id="btn-copy">HTMLを コピーする</button>
+      <div class="foot-note">ダウンロードした ファイルを ブラウザで ひらいて、「いんさつする」を おすと いんさつできるよ</div>
+    </div>
+  </div>
+  <div class="preview scroll" id="preview"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+const PRODUCTS = [
+  ['🍩','ドーナツ'],['🍪','クッキー'],['🍭','キャンディ'],['🍫','チョコレート'],
+  ['🧃','ジュース'],['🍞','パン'],['🍙','おにぎり'],['🥪','サンドイッチ'],
+  ['🍜','ラーメン'],['🍦','アイスクリーム'],['🍰','ケーキ'],['🍿','ポップコーン'],
+  ['✏️','えんぴつ'],['📓','ノート'],['🖍️','クレヨン'],['🎮','ゲーム'],
+  ['🧸','ぬいぐるみ'],['⚽','ボール'],['🎨','えのぐ'],['🪀','ヨーヨー'],
+  ['🍎','りんご'],['🍌','バナナ'],['🍇','ぶどう'],['🍓','いちご'],
+  ['🎀','リボン'],['🖊️','ボールペン'],['📎','クリップ'],['🧩','パズル'],
+];
+const KIZAMI = [1, 10, 50, 100];
+const PER_PAGE = 6;
+const S = {
+  gameType:'judge', compareSub:'wallet', pages:1,
+  minAmount:100, maxAmount:800, kizami:10, marginMin:10, marginMax:200,
+  answerStyle:'write', showTotal:true, answerKey:true,
+  title:'かえる？かえない？', inst:''
+};
+let probs = [];
+
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const R = (k, y) => `<ruby>${k}<rt>${y}</rt></ruby>`;
+const yen = n => n + R('円','えん');
+
+/* ===== 説明文 ===== */
+function defaultInst(){
+  if (S.answerStyle === 'write') {
+    return S.gameType === 'judge'
+      ? 'かえる か かえない か、（　）に かいてね'
+      : 'かえる ほうの きごう（あ・い・う）を （　）に かいてね';
+  }
+  return S.gameType === 'judge'
+    ? 'かえる か かえない か、どちらかに ○を つけてね'
+    : 'かえる ほうに ○を つけてね';
+}
+
+/* ===== 乱数 ===== */
+function randStep(lo, hi, step){
+  step = Math.max(1, step);
+  let loS = Math.ceil(lo / step), hiS = Math.floor(hi / step);
+  if (hiS < loS) hiS = loS;
+  return (loS + Math.floor(Math.random() * (hiS - loS + 1))) * step;
+}
+function pickProd(exceptE){
+  let p, g = 0;
+  do { p = PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)]; } while (exceptE && p[0] === exceptE && g++ < 20);
+  return { e:p[0], n:p[1] };
+}
+function shuffle2(a, b){ return Math.random() < 0.5 ? [a, b] : [b, a]; }
+
+/* ===== もんだい生成（アプリと同じしくみ） ===== */
+function notBuyableBelow(P){
+  const hi = Math.min(S.marginMax, P), lo = Math.min(S.marginMin, hi);
+  let t = P - randStep(lo, hi, S.kizami);
+  if (t < 0) t = 0;
+  if (t >= P) t = Math.max(0, P - S.kizami);
+  return t;
+}
+function genJudge(){
+  const P = randStep(S.minAmount, S.maxAmount, S.kizami);
+  const W = Math.random() < 0.5 ? P + randStep(S.marginMin, S.marginMax, S.kizami) : notBuyableBelow(P);
+  return { type:'judge', prod:pickProd(), price:P, wallet:W, prompt:'これ、かえる？ かえない？' };
+}
+function genWallet(){
+  const P = randStep(S.minAmount, S.maxAmount, S.kizami);
+  let w;
+  if (Math.random() < 0.5) {
+    const t1 = notBuyableBelow(P); let t2 = notBuyableBelow(P), g = 0;
+    while (t2 === t1 && g++ < 10) t2 = notBuyableBelow(P);
+    w = [t1, t2];
+  } else {
+    w = shuffle2(P + randStep(S.marginMin, S.marginMax, S.kizami), notBuyableBelow(P));
+  }
+  return { type:'wallet', prod:pickProd(), price:P, wallets:w, prompt:'かえる さいふは どっち？' };
+}
+function genProduct(){
+  const W = randStep(S.minAmount, S.maxAmount, S.kizami);
+  const up = () => W + randStep(S.marginMin, S.marginMax, S.kizami);
+  const a = pickProd(), b = pickProd(a.e);
+  let prices;
+  if (Math.random() < 0.5) {
+    const p1 = up(); let p2 = up(), g = 0;
+    while (p2 === p1 && g++ < 10) p2 = up();
+    prices = [p1, p2];
+  } else {
+    const downHi = Math.max(Math.min(S.marginMax, W - S.kizami), 0);
+    const downLo = Math.min(S.marginMin, downHi);
+    const md = downHi > 0 ? randStep(downLo, downHi, S.kizami) : S.kizami;
+    let bp = W - md;
+    if (bp < S.kizami) bp = S.kizami;
+    if (bp >= W) bp = Math.max(S.kizami, W - S.kizami);
+    prices = shuffle2(bp, up());
+  }
+  return { type:'product', wallet:W,
+    items:[{ e:a.e, n:a.n, price:prices[0] }, { e:b.e, n:b.n, price:prices[1] }],
+    prompt:'かえる しょうひんは どっち？' };
+}
+function genOne(){
+  if (S.gameType === 'judge') return genJudge();
+  const m = S.compareSub === 'random' ? (Math.random() < 0.5 ? 'wallet' : 'product') : S.compareSub;
+  return m === 'wallet' ? genWallet() : genProduct();
+}
+
+/* ===== こたえ ===== */
+function okList(p){
+  if (p.type === 'judge') return [p.wallet >= p.price];
+  if (p.type === 'wallet') return p.wallets.map(t => t >= p.price);
+  return p.items.map(it => p.wallet >= it.price);
+}
+function answerText(p){
+  const o = okList(p);
+  if (p.type === 'judge') return o[0] ? 'かえる' : 'かえない';
+  const ids = ['あ','い'].filter((_, i) => o[i]);
+  return ids.length ? ids.join('・') : 'う';
+}
+
+/* ===== コイン・おさつ（白黒） ===== */
+function coinSVG(v){
+  if (v === 500) {
+    return `<svg class="coin" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#d6d6d6" stroke="#000" stroke-width="1.5"/><circle cx="20" cy="20" r="12" fill="#a8a8a8" stroke="#000" stroke-width="1.2"/><text x="20" y="23.6" text-anchor="middle" font-size="9.6" font-weight="900" fill="#000" font-family="BIZ UDPGothic,sans-serif">500</text></svg>`;
+  }
+  const C = { 1:{bg:'#f2f2f2',hole:false}, 5:{bg:'#c4c4c4',hole:true}, 10:{bg:'#9a9a9a',hole:false}, 50:{bg:'#e4e4e4',hole:true}, 100:{bg:'#cfcfcf',hole:false} }[v];
+  const ts = C.hole ? 10.5 : v >= 100 ? 10.4 : v >= 10 ? 12 : 14.4;
+  const ty = C.hole ? 15.2 : 20 + ts * 0.38;
+  const hole = C.hole ? `<circle cx="20" cy="26.5" r="4" fill="#fff" stroke="#000" stroke-width="1"/>` : '';
+  return `<svg class="coin" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="${C.bg}" stroke="#000" stroke-width="1.5"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="#555" stroke-width="0.6"/>${hole}<text x="20" y="${ty}" text-anchor="middle" font-size="${ts}" font-weight="900" fill="#000" font-family="BIZ UDPGothic,sans-serif">${v}</text></svg>`;
+}
+function noteSVG(v){
+  return `<svg class="note" viewBox="0 0 68 38"><rect x="1" y="1" width="66" height="36" rx="4" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="5" y="5" width="58" height="28" rx="2" fill="none" stroke="#777" stroke-width="0.7"/><text x="34" y="24" text-anchor="middle" font-size="13" font-weight="900" fill="#000" font-family="BIZ UDPGothic,sans-serif">${v}</text></svg>`;
+}
+function coinsHTML(total){
+  let rest = total, h = '';
+  for (const v of [1000, 500, 100, 50, 10, 5, 1]) {
+    const n = Math.floor(rest / v); rest -= v * n;
+    for (let i = 0; i < n; i++) h += v === 1000 ? noteSVG(v) : coinSVG(v);
+  }
+  return h || '<span class="empty">（からっぽ）</span>';
+}
+
+/* ===== プリントの1問 ===== */
+function problemHTML(p, i, key){
+  const o = okList(p);
+  const hl = j => key && o[j] ? ' maru-box' : '';
+  const total = t => S.showTotal ? `<div class="total">${yen(t)}</div>` : '';
+  const opt = ch => `<span class="opt">${ch}</span>`;
+  let body = '';
+  if (p.type === 'judge') {
+    body = `<div class="bx prod"><span class="emo">${p.prod.e}</span><div class="pcol"><div class="lbl">ほしいもの</div><div class="pname">${esc(p.prod.n)}</div><div class="price">${yen(p.price)}</div></div></div>
+<div class="bx"><div class="lbl">さいふのなか</div><div class="coins">${coinsHTML(p.wallet)}</div>${total(p.wallet)}</div>`;
+  } else {
+    const none = !o.some(Boolean);
+    const cant = `<div class="bx cant${key && none ? ' maru-box' : ''}">${opt('う')}どちらも ${R('買','か')}えない</div>`;
+    if (p.type === 'wallet') {
+      body = `<div class="bx prod"><span class="emo">${p.prod.e}</span><div class="pcol"><div class="lbl">ほしいもの</div><div class="pname">${esc(p.prod.n)}</div><div class="price">${yen(p.price)}</div></div></div>
+<div class="row2">${p.wallets.map((t, j) => `<div class="bx${hl(j)}">${opt('あい'[j])}<div class="lbl">さいふ</div><div class="coins">${coinsHTML(t)}</div>${total(t)}</div>`).join('')}</div>${cant}`;
+    } else {
+      body = `<div class="bx"><div class="lbl">さいふのなか</div><div class="coins">${coinsHTML(p.wallet)}</div>${total(p.wallet)}</div>
+<div class="row2">${p.items.map((it, j) => `<div class="bx prodopt${hl(j)}">${opt('あい'[j])}<span class="emo">${it.e}</span><div class="pcol"><div class="pname">${esc(it.n)}</div><div class="price">${yen(it.price)}</div></div></div>`).join('')}</div>${cant}`;
+    }
+  }
+  let ans = '';
+  if (S.answerStyle === 'write') {
+    ans = `<div class="ans">こたえ（<span class="fv">${key ? esc(answerText(p)) : ''}</span>）</div>`;
+  } else if (p.type === 'judge') {
+    ans = `<div class="ans choice"><span class="c${key && o[0] ? ' maru' : ''}">かえる</span>・<span class="c${key && !o[0] ? ' maru' : ''}">かえない</span></div>`;
+  }
+  return `<div class="q" data-i="${i}" style="--c:${p.coin || 12}mm"><div class="q-head"><span class="q-num">${i + 1}</span><span>${esc(p.prompt)}</span></div>${body}${ans}</div>`;
+}
+function sheetsHTML(key){
+  let h = '';
+  for (let pg = 0; pg * PER_PAGE < probs.length; pg++) {
+    const cells = probs.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE).map((p, k) => problemHTML(p, pg * PER_PAGE + k, key)).join('');
+    h += `<section class="sheet${key ? ' key' : ''}"><div class="sh-head"><div class="sh-title">${esc(S.title)}${key ? '<span class="badge">こたえ</span>' : ''}</div><div class="sh-name">なまえ<span class="line"></span></div></div>${S.inst ? `<div class="sh-inst">${esc(S.inst)}</div>` : ''}<div class="sh-grid">${cells}</div></section>`;
+  }
+  return h;
+}
+
+/* ===== プレビュー ===== */
+const MM = 96 / 25.4;
+function renderPreview(){
+  const pv = $('preview');
+  const tpl = document.createElement('template');
+  tpl.innerHTML = sheetsHTML(false) + (S.answerKey ? sheetsHTML(true) : '');
+  pv.innerHTML = '';
+  [...tpl.content.children].forEach(sec => {
+    const w = document.createElement('div');
+    w.className = 'sheet-wrap';
+    w.appendChild(sec);
+    pv.appendChild(w);
+  });
+  fitAll();
+  scalePreview();
+}
+function fitAll(){
+  const pv = $('preview');
+  pv.querySelectorAll('.sheet:not(.key) .q').forEach(q => {
+    const i = +q.dataset.i;
+    let c = 12;
+    q.style.setProperty('--c', c + 'mm');
+    while (q.scrollHeight > q.clientHeight + 1 && c > 4) { c -= 0.5; q.style.setProperty('--c', c + 'mm'); }
+    probs[i].coin = c;
+  });
+  pv.querySelectorAll('.sheet.key .q').forEach(q => q.style.setProperty('--c', probs[+q.dataset.i].coin + 'mm'));
+}
+function scalePreview(){
+  const pv = $('preview');
+  const W = 210 * MM, H = 297 * MM;
+  const s = Math.min(1.2, Math.max(0.2, (pv.clientWidth - 32) / W));
+  pv.querySelectorAll('.sheet-wrap').forEach(w => {
+    w.style.width = W * s + 'px';
+    w.style.height = H * s + 'px';
+    w.firstChild.style.transform = `scale(${s})`;
+  });
+}
+let rTimer = null;
+function scheduleRender(){ clearTimeout(rTimer); rTimer = setTimeout(renderPreview, 200); }
+
+/* ===== もんだいを なおす ===== */
+function getPath(obj, path){ return path.split('.').reduce((o, k) => o[k], obj); }
+function setPath(obj, path, v){
+  const ks = path.split('.'); const last = ks.pop();
+  ks.reduce((o, k) => o[k], obj)[last] = v;
+}
+function ansLabel(p){
+  let s = 'こたえ：' + answerText(p);
+  if (p.type !== 'judge' && okList(p).every(Boolean)) s += ' <span class="warn">※どちらも かえるよ</span>';
+  return s;
+}
+function numRow(label, i, path, val){
+  return `<div class="ed-row"><span class="k">${label}</span><div class="num"><button data-d="-1">▽</button><input class="n" data-i="${i}" data-path="${path}" inputmode="numeric" value="${val}"><button data-d="1">△</button><span class="unit">円</span></div></div>`;
+}
+function prodRow(label, i, path, obj){
+  const opts = PRODUCTS.map((pr, k) => `<option value="${k}"${pr[0] === obj.e ? ' selected' : ''}>${pr[0]} ${pr[1]}</option>`).join('');
+  return `<div class="ed-row"><span class="k">${label}</span><select data-i="${i}" data-path="${path}">${opts}</select><input class="txt" data-i="${i}" data-path="${path}.n" value="${esc(obj.n)}"></div>`;
+}
+function edHTML(p, i){
+  const kind = p.type === 'judge' ? '買える/買えない' : p.type === 'wallet' ? 'さいふを選ぶ' : '商品を選ぶ';
+  let f = `<div class="ed-row"><span class="k">もんだいぶん</span><input class="txt" data-i="${i}" data-path="prompt" value="${esc(p.prompt)}"></div>`;
+  if (p.type === 'judge') {
+    f += prodRow('商品', i, 'prod', p.prod) + numRow('ねだん', i, 'price', p.price) + numRow('さいふ', i, 'wallet', p.wallet);
+  } else if (p.type === 'wallet') {
+    f += prodRow('商品', i, 'prod', p.prod) + numRow('ねだん', i, 'price', p.price)
+       + numRow('さいふ あ', i, 'wallets.0', p.wallets[0]) + numRow('さいふ い', i, 'wallets.1', p.wallets[1]);
+  } else {
+    f += numRow('さいふ', i, 'wallet', p.wallet)
+       + prodRow('商品 あ', i, 'items.0', p.items[0]) + numRow('ねだん あ', i, 'items.0.price', p.items[0].price)
+       + prodRow('商品 い', i, 'items.1', p.items[1]) + numRow('ねだん い', i, 'items.1.price', p.items[1].price);
+  }
+  return `<div class="ed" id="ed-${i}"><div class="ed-head"><span class="ed-no">${i + 1}</span><span class="ed-kind">${kind}</span><span class="ed-ans" id="ans-${i}">${ansLabel(p)}</span><button class="btn-s" data-regen="${i}">つくりなおす</button></div>${f}</div>`;
+}
+function renderEditor(){ $('ed-list').innerHTML = probs.map(edHTML).join(''); }
+
+/* ===== 設定 ===== */
+function setSetting(k, v){
+  if (k === 'pages') S.pages = Math.min(10, Math.max(1, v));
+  else if (k === 'minAmount') { S.minAmount = Math.max(S.kizami, v); if (S.minAmount > S.maxAmount) S.maxAmount = S.minAmount; }
+  else if (k === 'maxAmount') S.maxAmount = Math.max(S.minAmount, v);
+  else if (k === 'marginMin') { S.marginMin = Math.max(S.kizami, v); if (S.marginMin > S.marginMax) S.marginMax = S.marginMin; }
+  else if (k === 'marginMax') S.marginMax = Math.max(S.marginMin, v);
+  syncSettings();
+}
+function syncSettings(){
+  document.querySelectorAll('input[data-set]').forEach(inp => { inp.value = S[inp.dataset.set]; });
+  $('qtotal').textContent = S.pages * PER_PAGE;
+  document.querySelectorAll('#seg-gt button').forEach(b => b.classList.toggle('on', b.dataset.v === S.gameType));
+  document.querySelectorAll('#seg-cs button').forEach(b => b.classList.toggle('on', b.dataset.v === S.compareSub));
+  document.querySelectorAll('#seg-as button').forEach(b => b.classList.toggle('on', b.dataset.v === S.answerStyle));
+  $('cs-wrap').style.display = S.gameType === 'compare' ? 'block' : 'none';
+  $('sw-total').classList.toggle('on', S.showTotal);
+  $('sw-key').classList.toggle('on', S.answerKey);
+  $('kz').innerHTML = KIZAMI.map(k => `<button data-k="${k}" class="${k === S.kizami ? 'on' : ''}">${k}円</button>`).join('');
+  $('in-title').value = S.title;
+  $('in-inst').value = S.inst;
+}
+function generateAll(){
+  const before = defaultInst();
+  probs = Array.from({ length: S.pages * PER_PAGE }, genOne);
+  renderEditor();
+  renderPreview();
+  return before;
+}
+
+/* ===== 書き出し ===== */
+function buildExport(){
+  const css = $('sheet-css').textContent;
+  const body = sheetsHTML(false) + (S.answerKey ? sheetsHTML(true) : '');
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(S.title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+${css}
+@page{size:A4;margin:5mm 5mm 5mm 15mm}
+html,body{margin:0;padding:0}
+body{background:#e5e5e5}
+.bar{position:sticky;top:0;z-index:5;display:flex;justify-content:center;padding:10px;background:#fff8e7;border-bottom:2px solid #e8d5a3}
+.bar button{min-height:44px;padding:0 32px;border:none;border-radius:22px;background:#e8913a;color:#fff;font:bold 16px 'BIZ UDPGothic',sans-serif;cursor:pointer}
+.sheet{margin:10mm auto;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+@media print{
+  body{background:#fff}
+  .bar{display:none}
+  .sheet{width:190mm;height:286mm;padding:0;margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  .sheet:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="window.print()">いんさつする</button></div>
+${body}
+</body>
+</html>`;
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 1600);
+}
+let dlApi = null;
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dlApi = d; }).catch(() => {}); } catch (e) {}
+async function download(){
+  const fname = 'かえるかえない_プリント.html';
+  if (dlApi) {
+    try { await dlApi.save({ filename: fname, data: new Blob([buildExport()], { type:'text/html' }) }); toast('ダウンロードしたよ'); }
+    catch (e) { if (!e || e.code !== 'declined') toast('ダウンロードできなかったよ'); }
+    return;
+  }
+  const blob = new Blob([buildExport()], { type:'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast('ダウンロードしたよ');
+}
+function copyHTML(){
+  const ta = document.createElement('textarea');
+  ta.value = buildExport();
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select(); ta.setSelectionRange(0, ta.value.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  toast(ok ? 'コピーしたよ' : 'コピーできなかったよ');
+}
+
+/* ===== イベント ===== */
+document.addEventListener('click', e => {
+  const stepBtn = e.target.closest('.num button');
+  if (stepBtn) {
+    const inp = stepBtn.parentNode.querySelector('input');
+    const step = inp.dataset.set === 'pages' ? 1 : S.kizami;
+    commitNum(inp, (parseInt(inp.value, 10) || 0) + (+stepBtn.dataset.d) * step);
+    return;
+  }
+  const regen = e.target.closest('[data-regen]');
+  if (regen) {
+    const i = +regen.dataset.regen;
+    probs[i] = genOne();
+    $('ed-' + i).outerHTML = edHTML(probs[i], i);
+    renderPreview();
+    return;
+  }
+  const q = e.target.closest('#preview .q');
+  if (q) {
+    const ed = $('ed-' + q.dataset.i);
+    if (ed) {
+      ed.scrollIntoView({ behavior:'smooth', block:'center' });
+      ed.classList.add('flash'); setTimeout(() => ed.classList.remove('flash'), 1200);
+    }
+  }
+});
+function commitNum(inp, v){
+  if (isNaN(v)) v = 0;
+  if (inp.dataset.set) { setSetting(inp.dataset.set, v); return; }
+  v = Math.min(99999, Math.max(0, v));
+  const i = +inp.dataset.i;
+  setPath(probs[i], inp.dataset.path, v);
+  inp.value = v;
+  $('ans-' + i).innerHTML = ansLabel(probs[i]);
+  scheduleRender();
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.matches('input.n')) commitNum(t, parseInt(t.value, 10));
+  else if (t.matches('select[data-path]')) {
+    const i = +t.dataset.i, pr = PRODUCTS[+t.value];
+    const obj = getPath(probs[i], t.dataset.path);
+    obj.e = pr[0]; obj.n = pr[1];
+    const nameIn = t.parentNode.querySelector('input.txt');
+    if (nameIn) nameIn.value = pr[1];
+    scheduleRender();
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches('#ed-list input.txt')) { setPath(probs[+t.dataset.i], t.dataset.path, t.value); scheduleRender(); }
+  else if (t.id === 'in-title') { S.title = t.value; scheduleRender(); }
+  else if (t.id === 'in-inst') { S.inst = t.value; scheduleRender(); }
+});
+$('seg-gt').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const wasDefault = S.inst === defaultInst();
+  S.gameType = b.dataset.v;
+  if (wasDefault) S.inst = defaultInst();
+  syncSettings();
+});
+$('seg-cs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.compareSub = b.dataset.v; syncSettings();
+});
+$('seg-as').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const wasDefault = S.inst === defaultInst();
+  S.answerStyle = b.dataset.v;
+  if (wasDefault) S.inst = defaultInst();
+  syncSettings(); renderPreview();
+});
+$('sw-total').addEventListener('click', () => { S.showTotal = !S.showTotal; syncSettings(); renderPreview(); });
+$('sw-key').addEventListener('click', () => { S.answerKey = !S.answerKey; syncSettings(); renderPreview(); });
+$('kz').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const k = S.kizami = +b.dataset.k;
+  S.minAmount = Math.max(k, Math.round(S.minAmount / k) * k);
+  S.maxAmount = Math.max(S.minAmount, Math.round(S.maxAmount / k) * k);
+  S.marginMin = Math.max(k, Math.round(S.marginMin / k) * k);
+  S.marginMax = Math.max(S.marginMin, Math.round(S.marginMax / k) * k);
+  syncSettings();
+});
+$('btn-gen').addEventListener('click', () => { generateAll(); toast('もんだいを つくったよ'); });
+$('btn-dl').addEventListener('click', download);
+$('btn-copy').addEventListener('click', copyHTML);
+window.addEventListener('resize', scalePreview);
+
+/* ===== ズーム・意図しない操作の防止 ===== */
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive:false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTouchEnd < 300 && !e.target.closest('button,input,select,textarea,.q')) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive:false });
+document.addEventListener('touchmove', e => {
+  if (e.touches.length > 1) { e.preventDefault(); return; }
+  if (!e.target.closest('.scroll')) e.preventDefault();
+}, { passive:false });
+
+/* ===== はじめ ===== */
+S.inst = defaultInst();
+syncSettings();
+generateAll();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderPreview);
+</script>
+</body>
+</html>
