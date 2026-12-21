@@ -115,6 +115,16 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
   .preview{overflow:visible;flex:none}
   .panel-foot{position:fixed;left:0;right:0;bottom:0;z-index:10}
 }
+@page{size:A4;margin:5mm 5mm 5mm 15mm}
+@media print{
+  html,body{height:auto !important;overflow:visible !important;background:#fff !important}
+  .app{display:block !important;height:auto !important;overflow:visible !important;padding:0 !important}
+  .panel,#toast{display:none !important}
+  .preview{display:block !important;overflow:visible !important;padding:0 !important;background:#fff !important}
+  .sheet-wrap{width:auto !important;height:auto !important;box-shadow:none !important;overflow:visible !important;position:static !important}
+  .sheet-wrap .sheet{position:static !important;transform:none !important;width:190mm;height:286mm;padding:0;break-after:page;page-break-after:always}
+  .sheet-wrap:last-child .sheet{break-after:auto;page-break-after:auto}
+}
 @media (orientation:portrait) and (max-width:500px){
   .panel-scroll{padding:8px}
   .preview{padding:8px}
@@ -191,9 +201,10 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
       </div>
     </div>
     <div class="panel-foot">
+      <button class="btn" id="btn-print">いんさつする</button>
       <button class="btn" id="btn-dl">ダウンロード</button>
       <button class="btn sub" id="btn-copy">HTMLを コピーする</button>
-      <div class="foot-note">ダウンロードした ファイルを ブラウザで ひらいて、「いんさつする」を おすと いんさつできるよ</div>
+      <div class="foot-note" id="foot-note">「いんさつする」を おすと、プリントだけが いんさつされるよ</div>
     </div>
   </div>
   <div class="preview scroll" id="preview"></div>
@@ -635,6 +646,16 @@ $('kz').addEventListener('click', e => {
 });
 $('btn-gen').addEventListener('click', () => { generateAll(); toast('もんだいを つくったよ'); });
 $('btn-dl').addEventListener('click', download);
+$('btn-print').addEventListener('click', () => { window.print(); });
+/* アーティファクトのプレビューなど、枠の中では印刷できないことがあるので、そのときはダウンロード方式にする */
+let inFrame = true;
+try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+if (inFrame) {
+  $('btn-print').style.display = 'none';
+  $('foot-note').textContent = 'ここでは いんさつできないので、ダウンロードした ファイルを ブラウザで ひらいて「いんさつする」を おしてね';
+} else {
+  $('btn-dl').style.display = 'none';
+}
 $('btn-copy').addEventListener('click', copyHTML);
 window.addEventListener('resize', scalePreview);
 
